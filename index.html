@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>e-LKPD Transformasi Geometri - Rotasi</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --primary: #667eea;
+            --primary-dark: #764ba2;
+            --secondary: #f093fb;
+            --light-bg: #f8f9ff;
+            --white: #ffffff;
+            --text-dark: #1f2937;
+            --text-muted: #6b7280;
+            --border-light: #e5e7eb;
+            --success: #4ade80;
+            --danger: #ef4444;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: var(--white);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: var(--white);
+            padding: 3rem 2rem;
+            text-align: center;
+        }
+        .header h1 { font-size: 2.5rem; margin-bottom: 0.5rem; }
+        .header p { font-size: 1rem; opacity: 0.95; }
+        .progress { margin-top: 2rem; height: 6px; background: rgba(255,255,255,0.3); border-radius: 10px; overflow: hidden; }
+        .progress-bar { height: 100%; background: var(--secondary); width: 0%; transition: width 0.3s; }
+        .main { padding: 2rem; }
+        .tabs { display: flex; gap: 0.75rem; margin-bottom: 2rem; overflow-x: auto; padding-bottom: 1rem; border-bottom: 2px solid var(--border-light); }
+        .tab-btn { padding: 0.75rem 1.5rem; border: 2px solid var(--border-light); background: var(--light-bg); border-radius: 12px; cursor: pointer; font-weight: 600; white-space: nowrap; transition: all 0.3s; }
+        .tab-btn:hover { border-color: var(--primary); color: var(--primary); }
+        .tab-btn.active { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); border-color: var(--primary-dark); color: var(--white); box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .section { margin-bottom: 2rem; }
+        .section-title { font-size: 1.5rem; font-weight: 700; color: var(--primary); margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 2px solid var(--border-light); }
+        .form-group { margin-bottom: 1.5rem; }
+        label { display: block; font-weight: 600; margin-bottom: 0.75rem; color: var(--text-dark); }
+        .required { color: var(--danger); }
+        input[type="text"], textarea, select {
+            width: 100%;
+            padding: 0.875rem;
+            border: 2px solid var(--border-light);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            background: var(--light-bg);
+        }
+        input[type="text"]:focus, textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--white);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        textarea { resize: vertical; min-height: 100px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1rem 0;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+        table th {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+        }
+        table td { padding: 1rem; border-bottom: 1px solid var(--border-light); }
+        table input { width: 100%; padding: 0.5rem; border: 1px solid var(--border-light); border-radius: 6px; }
+        .checkbox-group { display: flex; gap: 2rem; margin-top: 0.75rem; flex-wrap: wrap; }
+        .checkbox-group label { display: flex; align-items: center; gap: 0.6rem; margin: 0; font-weight: 500; cursor: pointer; }
+        .checkbox-group input { width: 20px; height: 20px; cursor: pointer; accent-color: var(--primary); }
+        .drawing-box {
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            background: #fafafa;
+            padding: 1rem;
+            margin: 1rem 0;
+        }
+        canvas {
+            border: 1px solid var(--border-light);
+            border-radius: 8px;
+            background: white;
+            cursor: crosshair;
+            display: block;
+            margin-bottom: 1rem;
+            max-width: 100%;
+        }
+        .canvas-tools { display: flex; gap: 0.5rem; margin-bottom: 1rem; flex-wrap: wrap; }
+        .canvas-tools button { padding: 0.5rem 1rem; border: none; border-radius: 6px; cursor: pointer; background: var(--light-bg); border: 2px solid var(--border-light); }
+        .canvas-tools button:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .applet-box {
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            padding: 1rem;
+            margin: 1rem 0;
+            background: var(--light-bg);
+        }
+        .applet-box svg {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 0 auto;
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin: 1.5rem 0;
+            flex-wrap: wrap;
+        }
+        input[type="range"] {
+            width: 250px;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--border-light);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: none;
+        }
+        .info-box {
+            background: linear-gradient(135deg, #e8f4f8 0%, #f0e8f8 100%);
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+        .alert {
+            padding: 1rem;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+            font-weight: 500;
+        }
+        .alert-success { background: #d1fae5; color: #065f46; border-left: 4px solid var(--success); }
+        .alert-error { background: #fee2e2; color: #991b1b; border-left: 4px solid var(--danger); }
+        .buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            flex-wrap: wrap;
+            border-top: 2px solid var(--border-light);
+            padding-top: 2rem;
+        }
+        button {
+            padding: 0.875rem 1.75rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: var(--white);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 16px rgba(102, 126, 234, 0.3); }
+        .btn-secondary {
+            background: var(--light-bg);
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        .btn-secondary:hover { background: var(--primary); color: var(--white); }
+        .save-status { font-size: 0.9rem; color: var(--text-muted); margin-top: 1rem; }
+        .save-status.saved { color: var(--success); }
+        @media (max-width: 768px) {
+            .main { padding: 1rem; }
+            .header h1 { font-size: 1.8rem; }
+            button { width: 100%; }
+            .tabs { gap: 0.5rem; }
+            .tab-btn { padding: 0.6rem 1rem; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📋 e-LKPD Transformasi Geometri</h1>
+            <p>Rotasi (Perputaran) | Model KKDV</p>
+            <div class="progress">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="main">
+            <div id="alertBox"></div>
+
+            <div class="tabs" id="tabButtons"></div>
+
+            <div id="tabsContent"></div>
+
+            <div class="buttons">
+                <button class="btn-primary" onclick="submitForm()">✓ KIRIM</button>
+                <button class="btn-secondary" onclick="downloadExcel()">⬇ DOWNLOAD EXCEL</button>
+                <button class="btn-secondary" onclick="resetForm()">🔄 RESET</button>
+            </div>
+
+            <div class="save-status" id="saveStatus">⏱ Auto-save aktif...</div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.min.js"></script>
+    <script>
+        const GOOGLE_SHEETS_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxcAjKgvPamfxHdgi6UkNVq7QcBpD7-c7exHkCM5KS8QMLe5p__Y_TKa257ltWv55k8Iw/exec';
+
+        const TABS = [
+            { id: 'info', label: '👤 Info Siswa' },
+            { id: 'k1', label: '🎯 K1: Prediksi' },
+            { id: 'k2', label: '🖥️ K2: Konfrontasi' },
+            { id: 'k3', label: '🔍 K3: Analisis' },
+            { id: 'k4', label: '🔭 K4: Eksplorasi' },
+            { id: 'k5', label: '📊 K5: Generalisasi' },
+            { id: 'refleksi', label: '✨ Refleksi' }
+        ];
+
+        function initTabs() {
+            const btnContainer = document.getElementById('tabButtons');
+            const contentContainer = document.getElementById('tabsContent');
+
+            TABS.forEach((tab, idx) => {
+                const btn = document.createElement('button');
+                btn.className = `tab-btn ${idx === 0 ? 'active' : ''}`;
+                btn.textContent = tab.label;
+                btn.onclick = (e) => switchTab(tab.id, e);
+                btnContainer.appendChild(btn);
+
+                const content = document.createElement('div');
+                content.id = `tab-${tab.id}`;
+                content.className = `tab-content ${idx === 0 ? 'active' : ''}`;
+                content.innerHTML = getTabContent(tab.id);
+                contentContainer.appendChild(content);
+            });
+        }
+
+        function switchTab(id, e) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(`tab-${id}`).classList.add('active');
+            e.target.classList.add('active');
+            updateProgress();
+            autoSave();
+        }
+
+        function getShapeProblematicSVG() {
+            return `
+                <svg viewBox="0 0 400 400" width="350" height="350" style="border: 2px solid #667eea; border-radius: 8px; background: white;">
+                    <!-- Grid -->
+                    <defs>
+                        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                            <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#e5e7eb" stroke-width="0.5"/>
+                        </pattern>
+                    </defs>
+                    <rect width="400" height="400" fill="white" />
+                    <rect width="400" height="400" fill="url(#grid)" />
+                    
+                    <!-- Axes -->
+                    <line x1="0" y1="200" x2="400" y2="200" stroke="#333" stroke-width="2"/>
+                    <line x1="200" y1="0" x2="200" y2="400" stroke="#333" stroke-width="2"/>
+                    
+                    <!-- Center O -->
+                    <circle cx="200" cy="200" r="5" fill="#ef4444"/>
+                    <text x="215" y="210" font-size="16" font-weight="bold" fill="#333">O</text>
+                    
+                    <!-- Quadrilateral ABCD (sesuai gambar user) -->
+                    <polygon points="220,200 260,160 290,260 240,300" fill="rgba(102,126,234,0.2)" stroke="#667eea" stroke-width="2"/>
+                    
+                    <!-- Points A, B, C, D -->
+                    <circle cx="220" cy="200" r="4" fill="#667eea"/>
+                    <text x="215" y="190" font-size="14" font-weight="bold" fill="#667eea">A</text>
+                    
+                    <circle cx="260" cy="160" r="4" fill="#667eea"/>
+                    <text x="265" y="150" font-size="14" font-weight="bold" fill="#667eea">B</text>
+                    
+                    <circle cx="290" cy="260" r="4" fill="#667eea"/>
+                    <text x="300" y="265" font-size="14" font-weight="bold" fill="#667eea">C</text>
+                    
+                    <circle cx="240" cy="300" r="4" fill="#667eea"/>
+                    <text x="235" y="315" font-size="14" font-weight="bold" fill="#667eea">D</text>
+                </svg>
+            `;
+        }
+
+        function getTabContent(id) {
+            const contents = {
+                'info': `
+                    <div class="section">
+                        <div class="section-title">👤 Identitas Peserta Didik</div>
+                        <div class="info-box">Lengkapi data diri Anda. Nama dan Kelas wajib diisi.</div>
+                        <div class="form-group">
+                            <label>Nama Siswa <span class="required">*</span></label>
+                            <input type="text" id="nama_siswa" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Kelas <span class="required">*</span></label>
+                            <input type="text" id="kelas" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Kelompok</label>
+                            <input type="text" id="kelompok">
+                        </div>
+                        <div class="form-group">
+                            <label>Tanggal</label>
+                            <input type="text" id="tanggal">
+                        </div>
+                    </div>
+                `,
+
+                'k1': `
+                    <div class="section">
+                        <div class="section-title">🎯 Kegiatan 1: Prediksi Individu & Kelompok</div>
+                        <div class="info-box">⏱ ±15 Menit | Tujuan: Mengungkap pemahaman awal tentang rotasi.</div>
+
+                        <h3 style="margin-top: 1.5rem; color: var(--primary); font-size: 1.2rem;">📐 Permasalahan:</h3>
+                        <p style="margin-bottom: 0.5rem;"><strong>Bangun ABCD akan diputar 180° terhadap titik O (pusat rotasi).</strong></p>
+                        <p style="margin-bottom: 1rem;">📌 <strong>TUGAS ANDA:</strong> Prediksikan di mana posisi bayangan bangun tersebut setelah diputar 180°. Gambar bayangan dengan menghubungkan titik-titik hasil rotasi (A'B'C'D').</p>
+                        
+                        <div class="applet-box" style="text-align: center;">
+                            ${getShapeProblematicSVG()}
+                        </div>
+
+                        <h3 style="margin-top: 1.5rem; color: var(--primary); font-size: 1.1rem;">BAGIAN A: PREDIKSI INDIVIDU</h3>
+
+                        <div class="form-group">
+                            <label><strong>Tugas 1.1 - Gambar Prediksi Individu</strong></label>
+                            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">📖 <strong>Petunjuk:</strong></p>
+                            <ul style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem; margin-left: 1.5rem;">
+                                <li>Bangun ABCD (biru) sudah terlihat di canvas</li>
+                                <li><strong>Mode: Connect Points</strong> - Klik titik mulai (A/B/C/D) → titik tujuan → garis lurus otomatis!</li>
+                                <li>Gambar bayangan A'B'C'D' hasil rotasi 180° dengan cara yang sama</li>
+                                <li>Tidak perlu lihat ke atas - semua titik visible di canvas</li>
+                            </ul>
+                            <div class="drawing-box">
+                                <div class="canvas-tools">
+                                    <button onclick="canvasK1_Clear()">🗑️ Hapus Gambar</button>
+                                    <label style="margin: 0; font-weight: 400;">Warna: <input type="color" id="colorK1" value="#ef4444" style="width: 50px;"></label>
+                                </div>
+                                <canvas id="canvasK1" width="600" height="600" style="cursor: pointer;"></canvas>
+                                <small style="color: var(--text-muted); display: block; margin-top: 0.5rem;">💡 Cara: Klik titik pertama (highlight merah) → Klik titik kedua → Garis otomatis!</small>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label><strong>Tugas 1.2 - Alasan Prediksi Individu</strong></label>
+                            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">📖 <strong>Tuliskan:</strong> Bagaimana cara Anda menentukan posisi bayangan? Jelaskan strategi/konsep yang Anda gunakan.</p>
+                            <textarea id="k1_alasan_individu" placeholder="Contoh: Saya memperkirakan A akan pindah ke... karena..."></textarea>
+                        </div>
+
+                        <h3 style="margin-top: 1.5rem; color: var(--primary); font-size: 1.1rem;">BAGIAN B: DISKUSI KELOMPOK</h3>
+
+                        <div class="form-group">
+                            <label><strong>Tugas 1.3 - Apakah prediksi anggota kelompok sama?</strong></label>
+                            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.75rem;">📖 Dibandingkan dengan prediksi teman-teman lain di kelompok, apakah hasilnya sama atau berbeda?</p>
+                            <div class="checkbox-group">
+                                <label><input type="checkbox" name="k1_sama" value="Ya"> Ya, semua sama</label>
+                                <label><input type="checkbox" name="k1_sama" value="Tidak"> Tidak, ada perbedaan</label>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label><strong>Tugas 1.4 - Hasil Prediksi Kelompok (Setelah diskusi)</strong></label>
+                            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">📖 <strong>Petunjuk:</strong> Bangun awal (garis putus biru) untuk referensi. Gambar hasil kesepakatan kelompok dengan warna hijau.</p>
+                            <div class="drawing-box">
+                                <div class="canvas-tools">
+                                    <button onclick="canvasK1b_Clear()">🗑️ Hapus</button>
+                                    <label style="margin: 0; font-weight: 400;">Warna: <input type="color" id="colorK1b" value="#22c55e" style="width: 50px;"></label>
+                                </div>
+                                <canvas id="canvasK1b" width="600" height="600"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label><strong>Tugas 1.5 - Alasan Kelompok</strong></label>
+                            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">📖 <strong>Tuliskan:</strong> Mengapa kelompok Anda memilih prediksi ini? Apa alasan yang paling kuat?</p>
+                            <textarea id="k1_alasan_kelompok" placeholder="Contoh: Kelompok kami setuju bahwa... karena..."></textarea>
+                        </div>
+
+                        <div style="background: #fef3c7; border: 2px solid #fbbf24; padding: 1rem; border-radius: 8px; margin-top: 1.5rem;">
+                            <p style="font-size: 0.9rem; color: #92400e;"><strong>📝 CATATAN:</strong> Jawaban Anda akan otomatis tersimpan dan dikirim ke Google Sheets ketika Anda klik tombol "KIRIM" di akhir.</p>
+                        </div>
+                    </div>
+                `,
+
+                'k2': `
+                    <div class="section">
+                        <div class="section-title">🖥️ Kegiatan 2: Konfrontasi Visual-Dinamis</div>
+                        <div class="info-box">⏱ ±15 Menit | Tujuan: Membandingkan prediksi dengan visualisasi rotasi sebenarnya.</div>
+
+                        <div class="slider-container">
+                            <label for="rotationK2" style="font-weight: 600;">Derajat Rotasi:</label>
+                            <input type="range" id="rotationK2" min="0" max="360" value="0" step="5">
+                            <span id="degreeK2" style="font-weight: 600; min-width: 50px;">0°</span>
+                        </div>
+
+                        <div class="applet-box">
+                            <canvas id="canvasK2" width="500" height="500" style="max-width: 100%; height: auto;"></canvas>
+                        </div>
+
+                        <div style="background: #e8f4f8; border-left: 4px solid #667eea; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; margin-top: 1rem;">
+                            <p style="font-size: 0.9rem; color: #1f2937;"><strong>📖 Petunjuk Pengamatan:</strong></p>
+                            <ul style="font-size: 0.9rem; color: #1f2937; margin-left: 1.5rem; margin-top: 0.5rem;">
+                                <li><strong>Biru (ABCD)</strong> = Bangun asli | <strong>Merah (A'B'C'D')</strong> = Bayangan hasil rotasi</li>
+                                <li>Gunakan slider untuk mengatur derajat rotasi (0° → 360°)</li>
+                                <li>Amati: Di mana letak bayangan? Apakah bentuk/ukuran berubah? Posisi titik sudut mana?</li>
+                                <li>Bandingkan dengan prediksi Anda di Kegiatan 1!</li>
+                            </ul>
+                        </div>
+
+                        <h3 style="margin-top: 1.5rem; color: var(--primary); font-size: 1.1rem;">Tabel Pengamatan</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1rem;">📋 <strong>Isilah tabel berdasarkan hasil visualisasi GeoGebra di atas!</strong></p>
+                        <table style="font-size: 0.9rem;">
+                            <tr>
+                                <th>Aspek Yang Diamati</th>
+                                <th>Prediksi Saya</th>
+                                <th>Prediksi Kelompok</th>
+                                <th>Hasil Visualisasi</th>
+                            </tr>
+                            <tr>
+                                <td>Letak bayangan terhadap O</td>
+                                <td><input type="text" id="k2_letak_saya" placeholder="Misal: sebelah kanan bawah"></td>
+                                <td><input type="text" id="k2_letak_kelompok"></td>
+                                <td><input type="text" id="k2_letak_geo"></td>
+                            </tr>
+                            <tr>
+                                <td>Bentuk bangun</td>
+                                <td><select id="k2_bentuk_saya"><option>-</option><option>Tetap</option><option>Berubah</option></select></td>
+                                <td><select id="k2_bentuk_kelompok"><option>-</option><option>Tetap</option><option>Berubah</option></select></td>
+                                <td><select id="k2_bentuk_geo"><option>-</option><option>Tetap</option><option>Berubah</option></select></td>
+                            </tr>
+                            <tr>
+                                <td>Ukuran bangun</td>
+                                <td><select id="k2_ukuran_saya"><option>-</option><option>Tetap</option><option>Berubah</option></select></td>
+                                <td><select id="k2_ukuran_kelompok"><option>-</option><option>Tetap</option><option>Berubah</option></select></td>
+                                <td><select id="k2_ukuran_geo"><option>-</option><option>Tetap</option><option>Berubah</option></select></td>
+                            </tr>
+                            <tr>
+                                <td>Posisi titik-titik sudut</td>
+                                <td><input type="text" id="k2_posisi_saya" placeholder="Misal: A→A', B→B'"></td>
+                                <td><input type="text" id="k2_posisi_kelompok"></td>
+                                <td><input type="text" id="k2_posisi_geo"></td>
+                            </tr>
+                        </table>
+
+                        <h3 style="margin-top: 1.5rem; color: var(--primary); font-size: 1.1rem;">Tugas 2.1 - Kesesuaian Prediksi Individu</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.75rem;">🔍 <strong>Bandingkan</strong> hasil prediksi Anda di Kegiatan 1 dengan hasil visualisasi di atas. Sejauh mana kesesuaiannya?</p>
+                        <div class="form-group">
+                            <label>Pilihan:</label>
+                            <div class="checkbox-group">
+                                <label><input type="checkbox" name="k2_saya" value="Sesuai"> ✓ Sesuai (prediksi saya BENAR)</label>
+                                <label><input type="checkbox" name="k2_saya" value="Sebagian"> ~ Sesuai Sebagian</label>
+                                <label><input type="checkbox" name="k2_saya" value="Tidak"> ✗ Tidak Sesuai</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Penjelasan:</label>
+                            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">Tuliskan bagian mana yang sesuai/berbeda dan MENGAPA terjadi perbedaan (jika ada).</p>
+                            <textarea id="k2_penjelasan_saya" placeholder="Contoh: Letak bayangan saya benar, tapi bentuk saya perkirakan berubah padahal tetap karena..."></textarea>
+                        </div>
+
+                        <h3 style="margin-top: 1.5rem; color: var(--primary); font-size: 1.1rem;">Tugas 2.2 - Kesesuaian Prediksi Kelompok</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.75rem;">🔍 <strong>Bandingkan</strong> hasil prediksi kelompok Anda (dari Kegiatan 1) dengan hasil visualisasi.</p>
+                        <div class="form-group">
+                            <label>Pilihan:</label>
+                            <div class="checkbox-group">
+                                <label><input type="checkbox" name="k2_kelompok" value="Sesuai"> ✓ Sesuai</label>
+                                <label><input type="checkbox" name="k2_kelompok" value="Sebagian"> ~ Sesuai Sebagian</label>
+                                <label><input type="checkbox" name="k2_kelompok" value="Tidak"> ✗ Tidak Sesuai</label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>Penjelasan:</label>
+                            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">Apa yang sudah benar? Apa yang salah? Mengapa kelompok Anda bisa/salah dalam memprediksi?</p>
+                            <textarea id="k2_penjelasan_kelompok" placeholder="Contoh: Kelompok kami benar dalam memprediksi letak karena... tapi salah dalam..."></textarea>
+                        </div>
+                    </div>
+                `,
+
+                'k3': `
+                    <div class="section">
+                        <div class="section-title">🔍 Kegiatan 3: Analisis Ketidaksesuaian</div>
+                        <div class="info-box">⏱ ±10 Menit | Tujuan: Menganalisis kesalahan konsep.</div>
+
+                        <div class="form-group">
+                            <label>Pertanyaan 3.1 - Apa peran titik O dalam rotasi?</label>
+                            <textarea id="k3_peran_o"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Pertanyaan 3.2 - Jika prediksi belum tepat, bagian mana yang keliru?</label>
+                            <textarea id="k3_bagian_keliru"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Pertanyaan 3.3 - Apa yang BERUBAH setelah rotasi 180°?</label>
+                            <textarea id="k3_yang_berubah"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Pertanyaan 3.4 - Apa yang TETAP setelah rotasi 180°?</label>
+                            <textarea id="k3_yang_tetap"></textarea>
+                        </div>
+                        <div class="form-group" style="background: #fffbea; border-left: 4px solid #fbbf24; padding: 1rem; border-radius: 8px;">
+                            <label style="font-weight: 700; color: #92400e;">Kesimpulan Kegiatan 3:</label>
+                            <textarea id="k3_kesimpulan"></textarea>
+                        </div>
+                    </div>
+                `,
+
+                'k4': `
+                    <div class="section">
+                        <div class="section-title">🔭 Kegiatan 4: Eksplorasi 4 Bangun</div>
+                        <div class="info-box">⏱ ±20 Menit | Tujuan: Menemukan sifat umum rotasi.</div>
+
+                        <div class="slider-container">
+                            <label for="rotationK4" style="font-weight: 600;">Derajat Rotasi:</label>
+                            <input type="range" id="rotationK4" min="0" max="360" value="0" step="5">
+                            <span id="degreeK4" style="font-weight: 600; min-width: 50px;">0°</span>
+                        </div>
+
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin: 1rem 0;">
+                            <div class="applet-box" style="text-align: center;">
+                                <h4 style="color: var(--primary); margin-bottom: 0.5rem;">1. Segitiga</h4>
+                                <canvas id="canvasSegitiga" width="300" height="300" style="max-width: 100%;"></canvas>
+                            </div>
+                            <div class="applet-box" style="text-align: center;">
+                                <h4 style="color: var(--primary); margin-bottom: 0.5rem;">2. Persegi Panjang</h4>
+                                <canvas id="canvasPersegi" width="300" height="300" style="max-width: 100%;"></canvas>
+                            </div>
+                            <div class="applet-box" style="text-align: center;">
+                                <h4 style="color: var(--primary); margin-bottom: 0.5rem;">3. Trapesium</h4>
+                                <canvas id="canvasTrapesium" width="300" height="300" style="max-width: 100%;"></canvas>
+                            </div>
+                            <div class="applet-box" style="text-align: center;">
+                                <h4 style="color: var(--primary); margin-bottom: 0.5rem;">4. Layang-layang</h4>
+                                <canvas id="canvasLayang" width="300" height="300" style="max-width: 100%;"></canvas>
+                            </div>
+                        </div>
+
+                        <h3 style="margin-top: 1.5rem; color: var(--primary); font-size: 1.1rem;">Tugas 4.1 - Tabel Eksplorasi</h3>
+                        <p style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-muted);">Isi dengan: TETAP atau BERUBAH</p>
+
+                        <table style="font-size: 0.85rem;">
+                            <tr>
+                                <th>No</th><th>Bangun</th><th>Bentuk</th><th>Ukuran</th><th>Sisi</th><th>Sudut</th><th>Jarak ke O</th><th>Catatan</th>
+                            </tr>
+                            <tr>
+                                <td>1</td><td>Segitiga</td>
+                                <td><input type="text" id="k4_seg_bentuk"></td>
+                                <td><input type="text" id="k4_seg_ukuran"></td>
+                                <td><input type="text" id="k4_seg_sisi"></td>
+                                <td><input type="text" id="k4_seg_sudut"></td>
+                                <td><input type="text" id="k4_seg_jarak"></td>
+                                <td><input type="text" id="k4_seg_catatan"></td>
+                            </tr>
+                            <tr>
+                                <td>2</td><td>PP</td>
+                                <td><input type="text" id="k4_pp_bentuk"></td>
+                                <td><input type="text" id="k4_pp_ukuran"></td>
+                                <td><input type="text" id="k4_pp_sisi"></td>
+                                <td><input type="text" id="k4_pp_sudut"></td>
+                                <td><input type="text" id="k4_pp_jarak"></td>
+                                <td><input type="text" id="k4_pp_catatan"></td>
+                            </tr>
+                            <tr>
+                                <td>3</td><td>Trapesium</td>
+                                <td><input type="text" id="k4_trap_bentuk"></td>
+                                <td><input type="text" id="k4_trap_ukuran"></td>
+                                <td><input type="text" id="k4_trap_sisi"></td>
+                                <td><input type="text" id="k4_trap_sudut"></td>
+                                <td><input type="text" id="k4_trap_jarak"></td>
+                                <td><input type="text" id="k4_trap_catatan"></td>
+                            </tr>
+                            <tr>
+                                <td>4</td><td>Lay-lay</td>
+                                <td><input type="text" id="k4_lay_bentuk"></td>
+                                <td><input type="text" id="k4_lay_ukuran"></td>
+                                <td><input type="text" id="k4_lay_sisi"></td>
+                                <td><input type="text" id="k4_lay_sudut"></td>
+                                <td><input type="text" id="k4_lay_jarak"></td>
+                                <td><input type="text" id="k4_lay_catatan"></td>
+                            </tr>
+                        </table>
+
+                        <div class="form-group">
+                            <label>Tugas 4.2 - Kesamaan Pola</label>
+                            <textarea id="k4_pola"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Tugas 4.3 - Temuan Kelompok</label>
+                            <textarea id="k4_temuan"></textarea>
+                        </div>
+                    </div>
+                `,
+
+                'k5': `
+                    <div class="section">
+                        <div class="section-title">📊 Kegiatan 5: Generalisasi</div>
+                        <div class="info-box">⏱ ±15 Menit | Tujuan: Merumuskan konsep umum rotasi.</div>
+
+                        <div class="form-group">
+                            <label>Tugas 5.1 - Definisi Rotasi (bahasamu sendiri)</label>
+                            <textarea id="k5_konsep"></textarea>
+                        </div>
+
+                        <h3 style="margin-top: 1.5rem; color: var(--primary);">Tugas 5.2 - Sifat Umum Rotasi</h3>
+                        <div style="background: var(--light-bg); padding: 1rem; border-radius: 8px;">
+                            <label>a. Pada rotasi, bangun berpindah dengan cara:</label>
+                            <input type="text" id="k5_cara">
+                            <label style="margin-top: 1rem;">b. Pada rotasi, yang tetap adalah:</label>
+                            <input type="text" id="k5_tetap">
+                            <label style="margin-top: 1rem;">c. Pada rotasi, yang berubah adalah:</label>
+                            <input type="text" id="k5_berubah">
+                        </div>
+
+                        <div class="form-group" style="margin-top: 1.5rem;">
+                            <label>Tugas 5.3 - Sebelum pembelajaran, saya mengira rotasi adalah:</label>
+                            <textarea id="k5_sebelum"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Setelah pembelajaran, saya memahami rotasi adalah:</label>
+                            <textarea id="k5_sesudah"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>Yang membuat saya lebih paham adalah:</label>
+                            <textarea id="k5_membuat"></textarea>
+                        </div>
+                    </div>
+                `,
+
+                'refleksi': `
+                    <div class="section">
+                        <div class="section-title">✨ Refleksi Pembelajaran</div>
+                        <div class="form-group">
+                            <label>1. Apa konsep baru tentang rotasi yang dipelajari?</label>
+                            <textarea id="ref_konsep"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>2. Kesalahan konsep apa yang ditemukan?</label>
+                            <textarea id="ref_kesalahan"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>3. Bagaimana visualisasi membantu pemahaman?</label>
+                            <textarea id="ref_geogebra"></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label>4. Apa yang ingin dipelajari lebih lanjut?</label>
+                            <textarea id="ref_lanjutan"></textarea>
+                        </div>
+                    </div>
+                `
+            };
+
+            return contents[id] || '';
+        }
+
+        // K1 Reference Points - SESUAI GAMBAR USER
+        const K1_POINTS = [
+            { x: 330, y: 300, label: 'A', id: 'A' },
+            { x: 390, y: 250, label: 'B', id: 'B' },
+            { x: 420, y: 350, label: 'C', id: 'C' },
+            { x: 360, y: 400, label: 'D', id: 'D' }
+        ];
+
+        // K1 Drawing mode: free draw atau connect points
+        let K1_DRAWING_MODE = 'connect'; // 'free' atau 'connect'
+        let K1_SELECTED_POINT = null; // Titik yang di-select untuk connect mode
+
+        // Fungsi untuk menggambar kartesius + grid + ABCD shape + O
+        function drawK1BackgroundWithShape(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const cx = w / 2, cy = h / 2;
+
+            // Background putih
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, w, h);
+
+            // Grid
+            ctx.strokeStyle = '#f0f0f0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 12; i++) {
+                const x = (w / 12) * i;
+                const y = (h / 12) * i;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            // Axes
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, 0);
+            ctx.lineTo(cx, h);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, cy);
+            ctx.lineTo(w, cy);
+            ctx.stroke();
+
+            // Titik O (pusat rotasi)
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('O', cx + 12, cy - 10);
+
+            // BANGUN AWAL ABCD (biru) - SESUAI GAMBAR USER
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.3)';
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(K1_POINTS[0].x, K1_POINTS[0].y); // A
+            ctx.lineTo(K1_POINTS[1].x, K1_POINTS[1].y); // B
+            ctx.lineTo(K1_POINTS[2].x, K1_POINTS[2].y); // C
+            ctx.lineTo(K1_POINTS[3].x, K1_POINTS[3].y); // D
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // Titik-titik ABCD dengan highlight jika selected (connect mode)
+            K1_POINTS.forEach(pt => {
+                // Highlight jika selected
+                if (K1_DRAWING_MODE === 'connect' && K1_SELECTED_POINT && K1_SELECTED_POINT.id === pt.id) {
+                    ctx.fillStyle = '#ff6b6b';
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                
+                // Lingkaran titik
+                ctx.fillStyle = '#667eea';
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, 5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Label
+                ctx.fillStyle = '#667eea';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(pt.label, pt.x, pt.y - 15);
+            });
+
+            // Info text
+            ctx.fillStyle = '#667eea';
+            ctx.font = '11px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('Bangun Awal: ABCD (Biru)', 10, 20);
+            
+            if (K1_DRAWING_MODE === 'connect' && K1_SELECTED_POINT) {
+                ctx.fillStyle = '#ff6b6b';
+                ctx.font = '11px Arial';
+                ctx.fillText(`Selected: ${K1_SELECTED_POINT.label} | Klik titik lain untuk connect`, 10, 35);
+            } else if (K1_DRAWING_MODE === 'connect') {
+                ctx.fillStyle = '#667eea';
+                ctx.font = '11px Arial';
+                ctx.fillText('Mode: Connect Points - Klik titik mulai (A/B/C/D)', 10, 35);
+            }
+        }
+
+        // Fungsi untuk menggambar kartesius + grid + O (untuk K1b - kelompok)
+        function drawCartesianBackground(canvas) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const cx = w / 2, cy = h / 2;
+
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#f0f0f0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 12; i++) {
+                const x = (w / 12) * i;
+                const y = (h / 12) * i;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, 0);
+            ctx.lineTo(cx, h);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, cy);
+            ctx.lineTo(w, cy);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 14px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('O', cx + 12, cy - 10);
+
+            // BANGUN AWAL ABCD (biru) - untuk referensi
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.2)';
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(K1_POINTS[0].x, K1_POINTS[0].y);
+            ctx.lineTo(K1_POINTS[1].x, K1_POINTS[1].y);
+            ctx.lineTo(K1_POINTS[2].x, K1_POINTS[2].y);
+            ctx.lineTo(K1_POINTS[3].x, K1_POINTS[3].y);
+            ctx.closePath();
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // CANVAS K1 - CONNECT POINTS MODE (Garis lurus otomatis seperti GeoGebra)
+        let canvasK1, ctxK1, canvasK1b, ctxK1b;
+        let isDrawingK1 = false, isDrawingK1b = false;
+        let K1_DRAWED_EDGES = []; // Simpan garis yang sudah di-draw
+
+        function initCanvases() {
+            canvasK1 = document.getElementById('canvasK1');
+            if (canvasK1) {
+                ctxK1 = canvasK1.getContext('2d');
+                drawK1BackgroundWithShape(canvasK1);
+                redrawK1Canvas();
+                
+                // CLICK EVENT untuk Connect Points Mode
+                canvasK1.addEventListener('click', (e) => {
+                    const rect = canvasK1.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+
+                    // Cek apakah click dekat dengan titik
+                    const clickedPoint = snapToPoint(x, y, K1_POINTS, 20);
+                    
+                    if (clickedPoint) {
+                        if (!K1_SELECTED_POINT) {
+                            // Select titik awal
+                            K1_SELECTED_POINT = clickedPoint;
+                            redrawK1Canvas();
+                        } else if (K1_SELECTED_POINT.id === clickedPoint.id) {
+                            // Deselect kalau klik titik yang sama
+                            K1_SELECTED_POINT = null;
+                            redrawK1Canvas();
+                        } else {
+                            // Draw garis dari selected ke clicked
+                            const edge = {
+                                from: K1_SELECTED_POINT,
+                                to: clickedPoint,
+                                color: document.getElementById('colorK1').value
+                            };
+                            K1_DRAWED_EDGES.push(edge);
+                            K1_SELECTED_POINT = null;
+                            redrawK1Canvas();
+                        }
+                    }
+                });
+            }
+
+            canvasK1b = document.getElementById('canvasK1b');
+            if (canvasK1b) {
+                ctxK1b = canvasK1b.getContext('2d');
+                drawCartesianBackground(canvasK1b);
+                
+                // MOUSE EVENTS untuk free draw (K1b tetap pakai free draw)
+                canvasK1b.addEventListener('mousedown', () => { isDrawingK1b = true; });
+                canvasK1b.addEventListener('mouseup', () => { isDrawingK1b = false; ctxK1b.beginPath(); });
+                canvasK1b.addEventListener('mousemove', (e) => {
+                    if (!isDrawingK1b) return;
+                    const rect = canvasK1b.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+                    ctxK1b.lineWidth = 2.5;
+                    ctxK1b.lineCap = 'round';
+                    ctxK1b.lineJoin = 'round';
+                    ctxK1b.strokeStyle = document.getElementById('colorK1b').value;
+                    ctxK1b.lineTo(x, y);
+                    ctxK1b.stroke();
+                });
+
+                // TOUCH EVENTS untuk K1b
+                canvasK1b.addEventListener('touchstart', (e) => { 
+                    e.preventDefault();
+                    isDrawingK1b = true; 
+                });
+                canvasK1b.addEventListener('touchend', (e) => { 
+                    e.preventDefault();
+                    isDrawingK1b = false; 
+                    ctxK1b.beginPath(); 
+                });
+                canvasK1b.addEventListener('touchmove', (e) => {
+                    e.preventDefault();
+                    if (!isDrawingK1b) return;
+                    const touch = e.touches[0];
+                    const rect = canvasK1b.getBoundingClientRect();
+                    const x = touch.clientX - rect.left;
+                    const y = touch.clientY - rect.top;
+                    ctxK1b.lineWidth = 2.5;
+                    ctxK1b.lineCap = 'round';
+                    ctxK1b.lineJoin = 'round';
+                    ctxK1b.strokeStyle = document.getElementById('colorK1b').value;
+                    ctxK1b.lineTo(x, y);
+                    ctxK1b.stroke();
+                });
+            }
+        }
+
+        // Helper: redraw canvas K1 dengan semua edges yang sudah di-draw
+        function redrawK1Canvas() {
+            drawK1BackgroundWithShape(canvasK1);
+            
+            // Draw semua edges yang sudah ada
+            K1_DRAWED_EDGES.forEach(edge => {
+                ctxK1.lineWidth = 2.5;
+                ctxK1.strokeStyle = edge.color;
+                ctxK1.lineCap = 'round';
+                ctxK1.lineJoin = 'round';
+                ctxK1.beginPath();
+                ctxK1.moveTo(edge.from.x, edge.from.y);
+                ctxK1.lineTo(edge.to.x, edge.to.y);
+                ctxK1.stroke();
+            });
+        }
+
+        function canvasK1_Clear() {
+            K1_DRAWED_EDGES = [];
+            K1_SELECTED_POINT = null;
+            if (canvasK1) redrawK1Canvas();
+        }
+
+        function canvasK1b_Clear() {
+            if (canvasK1b) drawCartesianBackground(canvasK1b);
+        }
+        
+        // Helper function: check distance ke titik terdekat
+        function snapToPoint(x, y, points, snapRadius = 15) {
+            for (let pt of points) {
+                const dist = Math.sqrt((x - pt.x) ** 2 + (y - pt.y) ** 2);
+                if (dist < snapRadius) return pt;
+            }
+            return null;
+        }
+
+        // K2 APPLET
+        function drawK2Applet(rotation) {
+            const canvasK2 = document.getElementById('canvasK2');
+            if (!canvasK2) return;
+            const ctx = canvasK2.getContext('2d');
+            const w = canvasK2.width, h = canvasK2.height;
+            const cx = w / 2, cy = h / 2;
+
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, w, h);
+
+            ctx.strokeStyle = '#f0f0f0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 10; i++) {
+                const x = (w / 10) * i;
+                const y = (h / 10) * i;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, h);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(w, y);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(cx, 0);
+            ctx.lineTo(cx, h);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, cy);
+            ctx.lineTo(w, cy);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.arc(cx, cy, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            const points = [
+                { x: cx + 60, y: cy - 60, label: 'A' },
+                { x: cx + 100, y: cy - 40, label: 'B' },
+                { x: cx + 90, y: cy + 20, label: 'C' },
+                { x: cx + 50, y: cy + 10, label: 'D' }
+            ];
+
+            ctx.fillStyle = 'rgba(102, 126, 234, 0.3)';
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(points[0].x, points[0].y);
+            for (let i = 1; i < points.length; i++) {
+                ctx.lineTo(points[i].x, points[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            points.forEach(p => {
+                ctx.fillStyle = '#667eea';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.label, p.x, p.y - 10);
+                ctx.fillStyle = '#667eea';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            const rad = (rotation * Math.PI) / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+
+            const rotatedPoints = points.map(p => {
+                const x = p.x - cx;
+                const y = p.y - cy;
+                const nx = x * cos - y * sin;
+                const ny = x * sin + y * cos;
+                return {
+                    x: nx + cx,
+                    y: ny + cy,
+                    label: p.label + "'"
+                };
+            });
+
+            ctx.fillStyle = 'rgba(240, 147, 251, 0.3)';
+            ctx.strokeStyle = '#f093fb';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(rotatedPoints[0].x, rotatedPoints[0].y);
+            for (let i = 1; i < rotatedPoints.length; i++) {
+                ctx.lineTo(rotatedPoints[i].x, rotatedPoints[i].y);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            rotatedPoints.forEach(p => {
+                ctx.fillStyle = '#f093fb';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText(p.label, p.x, p.y - 10);
+                ctx.fillStyle = '#f093fb';
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            ctx.fillStyle = '#333';
+            ctx.font = 'bold 16px Arial';
+            ctx.textAlign = 'left';
+            ctx.fillText('Rotasi: ' + rotation + '°', 20, 30);
+        }
+
+        // K4 APPLET
+        function drawK4Applet(rotation) {
+            const canvases = ['canvasSegitiga', 'canvasPersegi', 'canvasTrapesium', 'canvasLayang'];
+            const shapes = [
+                [
+                    { x: 100, y: 80, label: 'A' },
+                    { x: 140, y: 140, label: 'B' },
+                    { x: 60, y: 140, label: 'C' }
+                ],
+                [
+                    { x: 80, y: 80, label: 'A' },
+                    { x: 160, y: 80, label: 'B' },
+                    { x: 160, y: 140, label: 'C' },
+                    { x: 80, y: 140, label: 'D' }
+                ],
+                [
+                    { x: 60, y: 80, label: 'A' },
+                    { x: 140, y: 80, label: 'B' },
+                    { x: 150, y: 140, label: 'C' },
+                    { x: 50, y: 140, label: 'D' }
+                ],
+                [
+                    { x: 100, y: 60, label: 'A' },
+                    { x: 140, y: 110, label: 'B' },
+                    { x: 100, y: 160, label: 'C' },
+                    { x: 60, y: 110, label: 'D' }
+                ]
+            ];
+
+            canvases.forEach((canvasId, idx) => {
+                const canvas = document.getElementById(canvasId);
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                const w = canvas.width, h = canvas.height;
+                const cx = w / 2, cy = h / 2;
+
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, w, h);
+
+                ctx.strokeStyle = '#f0f0f0';
+                ctx.lineWidth = 0.5;
+                for (let i = 0; i <= 10; i++) {
+                    const x = (w / 10) * i;
+                    const y = (h / 10) * i;
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, h);
+                    ctx.stroke();
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(w, y);
+                    ctx.stroke();
+                }
+
+                ctx.strokeStyle = '#ccc';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(cx, 0);
+                ctx.lineTo(cx, h);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, cy);
+                ctx.lineTo(w, cy);
+                ctx.stroke();
+
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath();
+                ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                const points = shapes[idx];
+                const rad = (rotation * Math.PI) / 180;
+                const cos = Math.cos(rad);
+                const sin = Math.sin(rad);
+
+                ctx.fillStyle = 'rgba(102, 126, 234, 0.3)';
+                ctx.strokeStyle = '#667eea';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                for (let i = 1; i < points.length; i++) {
+                    ctx.lineTo(points[i].x, points[i].y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                points.forEach(p => {
+                    ctx.fillStyle = '#667eea';
+                    ctx.font = 'bold 11px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(p.label, p.x, p.y - 10);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                const rotatedPoints = points.map(p => {
+                    const x = p.x - cx;
+                    const y = p.y - cy;
+                    const nx = x * cos - y * sin;
+                    const ny = x * sin + y * cos;
+                    return {
+                        x: nx + cx,
+                        y: ny + cy,
+                        label: p.label + "'"
+                    };
+                });
+
+                ctx.fillStyle = 'rgba(240, 147, 251, 0.3)';
+                ctx.strokeStyle = '#f093fb';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(rotatedPoints[0].x, rotatedPoints[0].y);
+                for (let i = 1; i < rotatedPoints.length; i++) {
+                    ctx.lineTo(rotatedPoints[i].x, rotatedPoints[i].y);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                rotatedPoints.forEach(p => {
+                    ctx.fillStyle = '#f093fb';
+                    ctx.font = 'bold 11px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(p.label, p.x, p.y - 10);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                ctx.fillStyle = '#333';
+                ctx.font = 'bold 12px Arial';
+                ctx.textAlign = 'left';
+                ctx.fillText(rotation + '°', 10, 20);
+            });
+        }
+
+        // AUTO SAVE
+        function autoSave() {
+            const data = {};
+            document.querySelectorAll('input[id], textarea[id], select[id]').forEach(el => {
+                data[el.id] = el.value;
+            });
+            localStorage.setItem('lkpd_data', JSON.stringify(data));
+            document.getElementById('saveStatus').textContent = '✓ Disimpan';
+            document.getElementById('saveStatus').classList.add('saved');
+            setTimeout(() => {
+                document.getElementById('saveStatus').classList.remove('saved');
+                document.getElementById('saveStatus').textContent = '⏱ Auto-save aktif...';
+            }, 3000);
+        }
+
+        function loadAutoSave() {
+            const data = JSON.parse(localStorage.getItem('lkpd_data') || '{}');
+            Object.keys(data).forEach(key => {
+                const el = document.getElementById(key);
+                if (el) el.value = data[key];
+            });
+        }
+
+        function updateProgress() {
+            const total = document.querySelectorAll('input[id], textarea[id]').length;
+            const filled = document.querySelectorAll('input[id]:not([value=""]), textarea[id]:not([value=""])').length;
+            const percent = (filled / total) * 100 || 0;
+            document.getElementById('progressBar').style.width = percent + '%';
+        }
+
+        function submitForm() {
+            const nama = document.getElementById('nama_siswa').value.trim();
+            const kelas = document.getElementById('kelas').value.trim();
+
+            if (!nama || !kelas) {
+                showAlert('❌ Nama dan Kelas wajib diisi!', 'error');
+                return;
+            }
+
+            if (GOOGLE_SHEETS_ENDPOINT.includes('YOUR_DEPLOYMENT_ID')) {
+                showAlert('❌ Ganti URL Google Apps Script di HTML terlebih dahulu!', 'error');
+                return;
+            }
+
+            showAlert('⏳ Mengirim ke Google Sheets...', 'warning');
+
+            const data = { timestamp: new Date().toLocaleString('id-ID') };
+            document.querySelectorAll('input[id], textarea[id], select[id]').forEach(el => {
+                data[el.id] = el.value;
+            });
+
+            const formData = new FormData();
+            Object.keys(data).forEach(key => {
+                formData.append(key, data[key]);
+            });
+
+            // Submit ke Google Sheets via Apps Script
+            fetch(GOOGLE_SHEETS_ENDPOINT, {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(result => {
+                if (result.status === 'success') {
+                    showAlert('✅ Jawaban berhasil dikirim ke Google Sheets!', 'success');
+                    autoSave();
+                } else {
+                    showAlert('⚠️ Ada masalah. Coba download Excel sebagai backup.', 'warning');
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                showAlert('⚠️ Koneksi error. Coba download Excel sebagai backup.', 'warning');
+            });
+        }
+
+        function downloadExcel() {
+            const nama = document.getElementById('nama_siswa').value.trim() || 'Siswa';
+            const data = { Timestamp: new Date().toLocaleString('id-ID'), Nama: nama, Kelas: document.getElementById('kelas').value };
+            document.querySelectorAll('input[id], textarea[id], select[id]').forEach(el => {
+                data[el.id] = el.value;
+            });
+
+            const ws = XLSX.utils.json_to_sheet([data]);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Jawaban');
+            XLSX.writeFile(wb, `LKPD_${nama}_${new Date().toISOString().slice(0,10)}.xlsx`);
+
+            showAlert('✅ Excel berhasil didownload!', 'success');
+        }
+
+        function showAlert(msg, type) {
+            const box = document.getElementById('alertBox');
+            box.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+            setTimeout(() => { box.innerHTML = ''; }, 5000);
+        }
+
+        function resetForm() {
+            if (confirm('Reset semua data?')) {
+                localStorage.removeItem('lkpd_data');
+                document.querySelectorAll('input, textarea, select').forEach(el => el.value = '');
+                canvasK1_Clear();
+                canvasK1b_Clear();
+                showAlert('✅ Form direset!', 'success');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initTabs();
+            initCanvases();
+            loadAutoSave();
+            updateProgress();
+
+            const sliderK2 = document.getElementById('rotationK2');
+            if (sliderK2) {
+                sliderK2.addEventListener('input', (e) => {
+                    const deg = parseInt(e.target.value);
+                    document.getElementById('degreeK2').textContent = deg + '°';
+                    drawK2Applet(deg);
+                    autoSave();
+                });
+                drawK2Applet(0);
+            }
+
+            const sliderK4 = document.getElementById('rotationK4');
+            if (sliderK4) {
+                sliderK4.addEventListener('input', (e) => {
+                    const deg = parseInt(e.target.value);
+                    document.getElementById('degreeK4').textContent = deg + '°';
+                    drawK4Applet(deg);
+                    autoSave();
+                });
+                drawK4Applet(0);
+            }
+
+            document.addEventListener('input', () => {
+                autoSave();
+                updateProgress();
+            });
+
+            document.addEventListener('change', () => {
+                autoSave();
+                updateProgress();
+            });
+        });
+
+        setInterval(autoSave, 30000);
+    </script>
+</body>
+</html>
